@@ -16,7 +16,7 @@
 - 🌐 Three opinionated subnet tiers — **public**, **private (application)**, and **database (data)** — each a `map(object(...))` keyed by a stable name for clean `for_each` placement across AZs.
 - 🚪 **Internet Gateway** auto-created when public subnets exist; **NAT gateways** with Elastic IPs in `single`, `per_az`, or `none` topology — a documented cost/HA tradeoff.
 - 🧭 Per-tier route tables: public → IGW, private → NAT, database **isolated** (no default route) unless explicitly opted in.
-- 🔒 **Default security group adopted and locked to deny-all** — the secure invariant; workloads attach to purpose-built SGs from `tf-mod-aws-security-group`.
+- 🔒 **Default security group adopted and locked to deny-all** — the secure invariant; workloads attach to purpose-built SGs from `terraform-aws-security-group`.
 - 📊 **VPC Flow Logs enabled by default** (`ALL` traffic) to a caller-supplied CloudWatch Log Group, S3 bucket, or Firehose stream — observability the regulated-industry posture expects.
 - 🏷️ **Universal tagging** — `var.tags` flows to every taggable resource; per-subnet and per-DHCP tags merge on top; `tags_all` surfaced as an output.
 - 🧱 Optional **secondary IPv4 CIDRs**, **Amazon-provided IPv6 /56**, and **custom DHCP option sets**.
@@ -39,22 +39,22 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ## 🗺️ Where this fits in the family
 
-`tf-mod-aws-vpc` is a **foundation** module: it consumes no sibling module and originates the `vpc_id`, `subnet_ids`, and route-table ids that the rest of the suite depends on. Its only optional inputs are by-reference Flow Log targets.
+`terraform-aws-vpc` is a **foundation** module: it consumes no sibling module and originates the `vpc_id`, `subnet_ids`, and route-table ids that the rest of the suite depends on. Its only optional inputs are by-reference Flow Log targets.
 
 ```mermaid
 flowchart LR
- vpc["tf-mod-aws-vpc"]
- kms["tf-mod-aws-kms"]
- iam["tf-mod-aws-iam-role"]
- cwlg["tf-mod-aws-cloudwatch-log-group"]
- s3["tf-mod-aws-s3-bucket"]
- sg["tf-mod-aws-security-group"]
- nacl["tf-mod-aws-network-acl"]
- ep["tf-mod-aws-vpc-endpoint"]
- lb["tf-mod-aws-lb"]
- rds["tf-mod-aws-rds"]
- eks["tf-mod-aws-eks"]
- tgw["tf-mod-aws-transit-gateway"]
+ vpc["terraform-aws-vpc"]
+ kms["terraform-aws-kms"]
+ iam["terraform-aws-iam-role"]
+ cwlg["terraform-aws-cloudwatch-log-group"]
+ s3["terraform-aws-s3-bucket"]
+ sg["terraform-aws-security-group"]
+ nacl["terraform-aws-network-acl"]
+ ep["terraform-aws-vpc-endpoint"]
+ lb["terraform-aws-lb"]
+ rds["terraform-aws-rds"]
+ eks["terraform-aws-eks"]
+ tgw["terraform-aws-transit-gateway"]
 
  kms -. "flow_log_kms_key_arn (on target)".-> vpc
  iam -. "flow_log_iam_role_arn".-> vpc
@@ -78,7 +78,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
- subgraph VPCMOD["tf-mod-aws-vpc"]
+ subgraph VPCMOD["terraform-aws-vpc"]
  vpc["aws_vpc.this<br/>(keystone)"]
  dsg["aws_default_security_group.this<br/>deny-all"]
  sec["aws_vpc_ipv4_cidr_block_association.secondary<br/>(secondary CIDRs)"]
@@ -195,7 +195,7 @@ Least-privilege actions the Terraform identity needs to create, read, update, an
 ## 📁 Module Structure
 
 ```
-tf-mod-aws-vpc/
+terraform-aws-vpc/
 ├── providers.tf # terraform{} + required_providers (aws >= 6.0, < 7.0); no provider block
 ├── variables.tf # name, cidr_block, subnet tiers, NAT topology, DHCP, flow logs, tags
 ├── main.tf # locals (topology) + aws_vpc.this and full network fabric
@@ -210,7 +210,7 @@ tf-mod-aws-vpc/
 
 ```hcl
 module "vpc" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
 
   name       = "casey-core"
   cidr_block = "10.0.0.0/16"
@@ -249,8 +249,8 @@ This is a **foundation** module — it consumes no sibling module. Its only opti
 
 | Input | Type | Source module |
 |---|---|---|
-| `flow_log_destination_arn` | `string` (ARN) | `tf-mod-aws-cloudwatch-log-group` **or** `tf-mod-aws-s3-bucket` |
-| `flow_log_iam_role_arn` | `string` (ARN) | `tf-mod-aws-iam-role` (CloudWatch destination only) |
+| `flow_log_destination_arn` | `string` (ARN) | `terraform-aws-cloudwatch-log-group` **or** `terraform-aws-s3-bucket` |
+| `flow_log_iam_role_arn` | `string` (ARN) | `terraform-aws-iam-role` (CloudWatch destination only) |
 
 ### Emits
 
@@ -259,10 +259,10 @@ This is a **foundation** module — it consumes no sibling module. Its only opti
 | `id` / `vpc_id` | VPC id | nearly every networking / compute / db module |
 | `arn` / `vpc_arn` | VPC ARN | IAM / SCP / policy conditions scoped to the VPC |
 | `cidr_block` | Primary IPv4 CIDR | peering, route, SG-rule design |
-| `public_subnet_ids` | Map of public subnet ids | `tf-mod-aws-lb`, NAT placement |
-| `private_subnet_ids` | Map of private subnet ids | `tf-mod-aws-ecs-service`, `tf-mod-aws-eks`, `tf-mod-aws-rds`, Lambda |
-| `database_subnet_ids` | Map of database subnet ids | `tf-mod-aws-rds` / `tf-mod-aws-rds-aurora` subnet groups |
-| `public_route_table_ids` / `private_route_table_ids` / `database_route_table_ids` | Route-table id maps | `tf-mod-aws-vpc-endpoint`, `tf-mod-aws-transit-gateway`, peering routes |
+| `public_subnet_ids` | Map of public subnet ids | `terraform-aws-lb`, NAT placement |
+| `private_subnet_ids` | Map of private subnet ids | `terraform-aws-ecs-service`, `terraform-aws-eks`, `terraform-aws-rds`, Lambda |
+| `database_subnet_ids` | Map of database subnet ids | `terraform-aws-rds` / `terraform-aws-rds-aurora` subnet groups |
+| `public_route_table_ids` / `private_route_table_ids` / `database_route_table_ids` | Route-table id maps | `terraform-aws-vpc-endpoint`, `terraform-aws-transit-gateway`, peering routes |
 | `default_security_group_id` | Locked deny-all default SG id | audit / reference (do not attach workloads) |
 | `internet_gateway_id` / `nat_gateway_ids` | Gateway ids | route targets |
 | `nat_gateway_public_ips` | Map of AZ → NAT public IP | partner egress allow-listing |
@@ -277,7 +277,7 @@ This is a **foundation** module — it consumes no sibling module. Its only opti
 
 ```hcl
 module "vpc" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
 
   name       = "sandbox"
   cidr_block = "10.20.0.0/16"
@@ -294,7 +294,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "nonprod"
   cidr_block = "10.0.0.0/16"
 
@@ -321,7 +321,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "prod"
   cidr_block = "10.30.0.0/16"
 
@@ -346,7 +346,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "isolated"
   cidr_block = "10.40.0.0/16"
 
@@ -365,7 +365,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "prod"
   cidr_block = "10.0.0.0/16"
 
@@ -375,8 +375,8 @@ module "vpc" {
 
   enable_flow_logs          = true
   flow_log_destination_type = "cloud-watch-logs"
-  flow_log_destination_arn  = module.vpc_flow_log_group.arn # tf-mod-aws-cloudwatch-log-group
-  flow_log_iam_role_arn     = module.flow_log_role.arn      # tf-mod-aws-iam-role
+  flow_log_destination_arn  = module.vpc_flow_log_group.arn # terraform-aws-cloudwatch-log-group
+  flow_log_iam_role_arn     = module.flow_log_role.arn      # terraform-aws-iam-role
   flow_log_traffic_type     = "ALL"
 }
 ```
@@ -387,7 +387,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "audit"
   cidr_block = "10.0.0.0/16"
 
@@ -397,7 +397,7 @@ module "vpc" {
 
   enable_flow_logs          = true
   flow_log_destination_type = "s3"
-  flow_log_destination_arn  = module.flow_log_bucket.arn # tf-mod-aws-s3-bucket (SSE-KMS on the bucket)
+  flow_log_destination_arn  = module.flow_log_bucket.arn # terraform-aws-s3-bucket (SSE-KMS on the bucket)
   flow_log_destination_options = {
     file_format        = "parquet"
     per_hour_partition = true
@@ -405,7 +405,7 @@ module "vpc" {
 }
 ```
 
-> 💡 SSE-KMS for the logs is configured on the **bucket** (`tf-mod-aws-s3-bucket` with a customer-managed key), not here. The bucket's KMS key policy must grant `delivery.logs.amazonaws.com`.
+> 💡 SSE-KMS for the logs is configured on the **bucket** (`terraform-aws-s3-bucket` with a customer-managed key), not here. The bucket's KMS key policy must grant `delivery.logs.amazonaws.com`.
 </details>
 
 <details>
@@ -414,13 +414,13 @@ module "vpc" {
 ```hcl
 # This module references the destination by ARN; encryption lives on the destination.
 module "flow_log_group" {
-  source      = "git::https://github.com/microsoftexpert/tf-mod-aws-cloudwatch-log-group?ref=v1.0.0"
+  source      = "git::https://github.com/microsoftexpert/terraform-aws-cloudwatch-log-group?ref=v1.0.0"
   name        = "/casey/vpc/flow-logs"
-  kms_key_arn = module.kms.arn # tf-mod-aws-kms — CMK whose policy allows delivery.logs.amazonaws.com
+  kms_key_arn = module.kms.arn # terraform-aws-kms — CMK whose policy allows delivery.logs.amazonaws.com
 }
 
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "prod"
   cidr_block = "10.0.0.0/16"
 
@@ -436,7 +436,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source         = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source         = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name           = "ephemeral-ci"
   cidr_block     = "10.99.0.0/16"
   public_subnets = { a = { availability_zone = "us-east-1a", cidr_block = "10.99.0.0/24" } }
@@ -459,7 +459,7 @@ provider "aws" {
 }
 
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "tagged"
   cidr_block = "10.0.0.0/16"
 
@@ -485,7 +485,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "dual-stack"
   cidr_block = "10.0.0.0/16"
 
@@ -509,7 +509,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "corp"
   cidr_block = "10.0.0.0/16"
 
@@ -528,7 +528,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "data"
   cidr_block = "10.0.0.0/16"
 
@@ -546,7 +546,7 @@ module "vpc" {
 
 ```hcl
 module "vpc" {
-  source               = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source               = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name                 = "private-only"
   cidr_block           = "10.50.0.0/16"
   enable_dns_support   = true
@@ -563,24 +563,24 @@ module "vpc" {
 
 ```hcl
 module "kms" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-kms?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-kms?ref=v1.0.0"
   name   = "casey-app"
 }
 
 module "flow_log_group" {
-  source      = "git::https://github.com/microsoftexpert/tf-mod-aws-cloudwatch-log-group?ref=v1.0.0"
+  source      = "git::https://github.com/microsoftexpert/terraform-aws-cloudwatch-log-group?ref=v1.0.0"
   name        = "/casey/vpc/flow-logs"
   kms_key_arn = module.kms.arn
 }
 
 module "flow_log_role" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-role?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-role?ref=v1.0.0"
   name   = "casey-vpc-flow-logs"
   # trust policy: vpc-flow-logs.amazonaws.com
 }
 
 module "vpc" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-vpc?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-vpc?ref=v1.0.0"
   name       = "casey-app"
   cidr_block = "10.0.0.0/16"
 
@@ -605,20 +605,20 @@ module "vpc" {
 }
 
 module "app_sg" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-security-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-security-group?ref=v1.0.0"
   name   = "app"
   vpc_id = module.vpc.vpc_id
 }
 
 module "alb" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-lb?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-lb?ref=v1.0.0"
   name       = "app"
   vpc_id     = module.vpc.vpc_id
   subnet_ids = values(module.vpc.public_subnet_ids)
 }
 
 module "db" {
-  source     = "git::https://github.com/microsoftexpert/tf-mod-aws-rds?ref=v1.0.0"
+  source     = "git::https://github.com/microsoftexpert/terraform-aws-rds?ref=v1.0.0"
   identifier = "app"
   subnet_ids = values(module.vpc.database_subnet_ids)
   kms_key_id = module.kms.arn
@@ -679,7 +679,7 @@ Secure-by-default posture and the explicit opt-out for each:
 | Hardened default | Behavior | Opt-out / control |
 |---|---|---|
 | **VPC Flow Logs** | `enable_flow_logs = true`, `ALL` traffic | `enable_flow_logs = false` (document the exception); a destination must be wired to activate |
-| **Default security group** | Adopted and locked to **deny-all** ingress + egress | **No opt-out** — secure invariant; attach workloads to named SGs (`tf-mod-aws-security-group`) |
+| **Default security group** | Adopted and locked to **deny-all** ingress + egress | **No opt-out** — secure invariant; attach workloads to named SGs (`terraform-aws-security-group`) |
 | **Database tier isolation** | No default route — no outbound Internet | `database_subnet_nat_route = true` |
 | **Private subnet egress** | Via NAT only (no direct IGW route) | `nat_gateway_mode` / route configuration |
 | **Public IP auto-assign** | `false` on private/database tiers, `true` on public | per-subnet `map_public_ip_on_launch` |
@@ -755,7 +755,7 @@ tags_all = { "Environment" = "prod", "Name" = "casey-app",... }
 - AWS — *Amazon VPC quotas* (per-Region limits for VPCs, subnets, EIPs, NAT gateways)
 - AWS — *NAT gateways* and *Internet gateways* (User Guide)
 - AWS — *Publish flow logs to CloudWatch Logs / S3* (delivery roles and bucket policies)
-- — `tf-mod-aws-kms`, `tf-mod-aws-iam-role`, `tf-mod-aws-cloudwatch-log-group`, `tf-mod-aws-s3-bucket`, `tf-mod-aws-security-group` (sibling modules)
+- — `terraform-aws-kms`, `terraform-aws-iam-role`, `terraform-aws-cloudwatch-log-group`, `terraform-aws-s3-bucket`, `terraform-aws-security-group` (sibling modules)
 
 ---
 

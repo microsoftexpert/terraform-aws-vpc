@@ -1,4 +1,4 @@
-# tf-mod-aws-vpc — SCOPE
+# terraform-aws-vpc — SCOPE
 
 Composite **foundation** module for a secure-by-default Amazon VPC. It owns the
 VPC and its full network fabric — public / private / database subnets, route
@@ -29,9 +29,9 @@ The module manages **all** of the following (allow-list):
 
 Referenced by `arn`/`id`, never created here:
 
-- KMS CMK for Flow Log encryption — supplied to the **destination** module (`tf-mod-aws-kms`), not to this module; SSE-KMS is configured on the CloudWatch Log Group / S3 bucket, so there is no `flow_log_kms_key_arn` variable here
-- Flow Log destination — CloudWatch Log Group (`tf-mod-aws-cloudwatch-log-group`) or S3 bucket (`tf-mod-aws-s3-bucket`) by `arn` via `flow_log_destination_arn`
-- Flow Log delivery IAM role (CloudWatch destination) — role `arn` (from `tf-mod-aws-iam-role`)
+- KMS CMK for Flow Log encryption — supplied to the **destination** module (`terraform-aws-kms`), not to this module; SSE-KMS is configured on the CloudWatch Log Group / S3 bucket, so there is no `flow_log_kms_key_arn` variable here
+- Flow Log destination — CloudWatch Log Group (`terraform-aws-cloudwatch-log-group`) or S3 bucket (`terraform-aws-s3-bucket`) by `arn` via `flow_log_destination_arn`
+- Flow Log delivery IAM role (CloudWatch destination) — role `arn` (from `terraform-aws-iam-role`)
 - Security groups, NACLs, endpoints — owned by sibling modules that consume `vpc_id`/`subnet_ids`
 
 ## Consumes
@@ -81,10 +81,10 @@ Least-privilege actions the Terraform identity needs:
 | `id` / `vpc_id` | VPC id | nearly every networking/compute/db module |
 | `arn` / `vpc_arn` | VPC ARN (`arn:aws:ec2:<region>:<account>:vpc/<id>`) — cross-resource reference type | IAM/SCP/policy references |
 | `cidr_block` | Primary IPv4 CIDR | peering, route, SG rule design |
-| `public_subnet_ids` | Map of public subnet ids | `tf-mod-aws-lb`, NAT placement |
+| `public_subnet_ids` | Map of public subnet ids | `terraform-aws-lb`, NAT placement |
 | `private_subnet_ids` | Map of private subnet ids | ECS/EKS/RDS/Lambda |
-| `database_subnet_ids` | Map of database subnet ids | `tf-mod-aws-rds` subnet groups |
-| `public_route_table_ids` / `private_route_table_ids` | Route table ids | `tf-mod-aws-vpc-endpoint`, `tf-mod-aws-transit-gateway`, peering routes |
+| `database_subnet_ids` | Map of database subnet ids | `terraform-aws-rds` subnet groups |
+| `public_route_table_ids` / `private_route_table_ids` | Route table ids | `terraform-aws-vpc-endpoint`, `terraform-aws-transit-gateway`, peering routes |
 | `default_security_group_id` | Locked default SG id | audit / reference |
 | `nat_gateway_ids` / `internet_gateway_id` | Gateway ids | route targets |
 | `tags_all` | All tags incl. provider `default_tags` | governance/audit |
